@@ -11,6 +11,7 @@ import com.yomahub.liteflow.parser.sql.vo.SQLParserVO;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * sql 读取抽象类，维护公共方法
@@ -43,15 +44,17 @@ public abstract class AbstractSqlRead<T> implements SqlRead<T> {
 
     @Override
     public List<T> read() {
-        // 如果不需要读取直接返回
+        return readForPolling().orElseGet(ArrayList::new);
+    }
+
+    @Override
+    public Optional<List<T>> readForPolling() {
         if (!needRead()) {
-            return new ArrayList<>();
+            return Optional.empty();
         }
 
         checkConfig();
-        String sqlCmd = buildQuerySql();
-
-        return readList(sqlCmd);
+        return Optional.of(readList(buildQuerySql()));
     }
 
 

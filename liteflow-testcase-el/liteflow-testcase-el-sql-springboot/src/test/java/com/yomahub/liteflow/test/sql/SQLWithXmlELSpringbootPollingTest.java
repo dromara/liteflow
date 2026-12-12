@@ -6,6 +6,9 @@ import com.yomahub.liteflow.flow.LiteflowResponse;
 import com.yomahub.liteflow.log.LFLog;
 import com.yomahub.liteflow.log.LFLoggerManager;
 import com.yomahub.liteflow.parser.sql.exception.ELSQLException;
+import com.yomahub.liteflow.parser.sql.polling.impl.ScriptReadPollTask;
+import com.yomahub.liteflow.parser.sql.read.impl.ScriptRead;
+import com.yomahub.liteflow.parser.sql.read.vo.ScriptVO;
 import com.yomahub.liteflow.parser.sql.util.JDBCHelper;
 import com.yomahub.liteflow.parser.sql.vo.SQLParserVO;
 import com.yomahub.liteflow.property.LiteflowConfig;
@@ -30,6 +33,9 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 
 /**
@@ -61,6 +67,38 @@ public class SQLWithXmlELSpringbootPollingTest extends BaseTest {
             LOG.error("[SQL Polling thread pool not closed]", ignored);
         }
     }
+
+	@Test
+	public void testFailedScriptProbeKeepsPreviousSnapshot() throws SQLException {
+		SQLParserVO config = new SQLParserVO();
+		config.setUrl("jdbc:h2:mem:script_poll");
+		config.setDriverClassName("org.h2.Driver");
+		config.setUsername("root");
+		config.setPassword("123456");
+		config.setApplicationName("demo");
+		config.setScriptTableName("scripts");
+		List<String> deleted = new ArrayList<>();
+		ScriptReadPollTask task = new ScriptReadPollTask(new ScriptRead(config)) {
+			@Override
+			public void doDelete(List<String> ids) {
+				deleted.addAll(ids);
+			}
+		};
+		ScriptVO script = new ScriptVO();
+		script.setNodeId("s1");
+		script.setScript("return true");
+		task.initData(Collections.singletonList(script));
+
+		try (Connection conn = DriverManager.getConnection(config.getUrl(), config.getUsername(), config.getPassword());
+			 Statement stmt = conn.createStatement()) {
+			// 表不可读时保留上一次快照，恢复后查询到空表才执行删除
+			task.execute();
+			Assertions.assertTrue(deleted.isEmpty());
+			stmt.execute("CREATE TABLE scripts (application_name VARCHAR(32))");
+			task.execute();
+			Assertions.assertEquals(Collections.singletonList("s1"), deleted);
+		}
+	}
 
 	@Test
 	public void testSQLWithXml() throws InterruptedException {
