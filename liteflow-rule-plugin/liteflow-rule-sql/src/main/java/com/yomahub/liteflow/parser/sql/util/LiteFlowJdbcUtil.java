@@ -78,29 +78,14 @@ public class LiteFlowJdbcUtil {
      * @param rs   rs
      */
     public static void close(Connection conn, PreparedStatement stmt, ResultSet rs) {
-        // 关闭结果集
-        if (rs != null) {
-            try {
-                rs.close();
-            } catch (SQLException e) {
-                throw new ELSQLException(e);
-            }
-        }
-        // 关闭 statement
-        if (stmt != null) {
-            try {
-                stmt.close();
-            } catch (SQLException e) {
-                throw new ELSQLException(e);
-            }
-        }
-        // 关闭连接
-        if (conn != null) {
-            try {
-                conn.close();
-            } catch (SQLException e) {
-                throw new ELSQLException(e);
-            }
+        closeResources(conn, stmt, rs);
+    }
+
+    private static void closeResources(Connection conn, Statement stmt, ResultSet rs) {
+        try (Connection connection = conn; Statement statement = stmt; ResultSet resultSet = rs) {
+            // 按相反顺序关闭，即使前一个资源关闭失败也要归还连接
+        } catch (SQLException e) {
+            throw new ELSQLException(e);
         }
     }
 
@@ -123,22 +108,7 @@ public class LiteFlowJdbcUtil {
      * @param stmt
      */
     public static void close(Connection conn, Statement stmt) {
-        // 关闭 statement
-        if (stmt != null) {
-            try {
-                stmt.close();
-            } catch (SQLException e) {
-                throw new ELSQLException(e);
-            }
-        }
-        // 关闭连接
-        if (conn != null) {
-            try {
-                conn.close();
-            } catch (SQLException e) {
-                throw new ELSQLException(e);
-            }
-        }
+        closeResources(conn, stmt, null);
     }
 
     public static class DataSourceBeanNameHolder {
