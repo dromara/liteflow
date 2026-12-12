@@ -93,7 +93,7 @@ public abstract class AbstractSqlReadPollTask<T> implements SqlReadPollTask<T> {
 
     private Map<String/*唯一键*/, String/*data-xml的sha1值*/> shaValue(List<T> dataList) {
         Map<String, String> result = new HashMap<>();
-        dataList.forEach(t -> result.put(getKey(t), DigestUtil.sha1Hex(getNeedSha1Value(t))));
+        dataList.forEach(t -> result.put(getKey(t), getNeedSha1Value(t)));
         return result;
     }
 
