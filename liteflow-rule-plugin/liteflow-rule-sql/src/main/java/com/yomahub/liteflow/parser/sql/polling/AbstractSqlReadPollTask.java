@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -36,7 +37,11 @@ public abstract class AbstractSqlReadPollTask<T> implements SqlReadPollTask<T> {
 
     @Override
     public void execute() {
-        List<T> dataList = read.read();
+        Optional<List<T>> snapshot = read.readForPolling();
+        if (!snapshot.isPresent()) {
+            return;
+        }
+        List<T> dataList = snapshot.get();
         // 新增或者更新的元素
         List<T> saveElementList = new ArrayList<>();
         // 删除的元素
